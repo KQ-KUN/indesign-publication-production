@@ -16,6 +16,38 @@ It focuses on the failure-prone parts of real production repositories:
 
 The repository root is the installable Skill directory. `SKILL.md` is the entry point. Supporting references are loaded only when relevant, and `scripts/` contains validation helpers and opt-in image geometry/proof tools.
 
+## DSH、Kimi、扣子能用吗？
+
+可以接入。这个 Skill 提供排版方法和配套脚本。要让它实际打开文档、排版、导出 PDF，你用的 AI 工具还需要能调用电脑里的 InDesign。
+
+| 你用的软件 | 怎么添加这个 Skill |
+| --- | --- |
+| [DSH / DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/subsystems/skills.md) | 把完整 Skill 文件夹放到项目里的 `.agents/skills/indesign-publication-production/`。 |
+| [Kimi Code](https://github.com/MoonshotAI/kimi-code/blob/main/docs/en/customization/skills.md) | 使用同样的项目目录，加载后可通过 `/skill:indesign-publication-production` 调用。 |
+| [Kimi Work 桌面端](https://www.kimi.com/features/skills) | 上传完整 ZIP 技能包，保留里面的 `SKILL.md`、`scripts/` 和 `references/`。 |
+| [扣子](https://docs.coze.cn/guides_skill_faq) | 在扣子编程中上传 ZIP 技能包，按平台提示检查和调整；如要在扣子对话中使用，再按它的流程部署。 |
+
+电脑上还需要准备这些：
+
+- **可用的 InDesign**，运行在 Windows 或 macOS 上。
+- **Python 3.10 或更新版本**，用于执行检测和辅助脚本。
+- **本地文件和命令权限**，让 AI 能读写你指定的项目，并运行配套脚本。[扣子桌面端](https://docs.coze.cn/quick-start-coze-desktop)有授权执行本地命令的入口，具体能否连接 InDesign 仍要测试。
+
+如果只有云端环境，可以先读稿、检查资料和准备脚本；实际排版需要交给装有 InDesign 的电脑。
+
+**目前实测通过的是 Windows 上的 InDesign 流程。DSH、Kimi、扣子还没有逐个完成“加载技能 → 调用 InDesign → 导出 PDF → 检查页面”的完整测试，macOS 也有待实机验证。导入成功后，请先检查运行环境，再开始改稿。**
+
+上面的接入方式依据官方文档整理，核对日期为 2026-11-15。客户端更新后，入口名称和权限可能变化。
+
+你可以先这样问 AI：
+
+```text
+请使用 indesign-publication-production，先检查你能否读取我的项目、运行 Python，以及检测本机 InDesign。
+告诉我检测结果和缺少的条件，暂时不要修改文档。
+```
+
+完整的安装步骤和运行说明见[平台与客户端说明](references/platforms-and-clients.md)。
+
 ## Platforms and desktop clients
 
 The package uses standard `SKILL.md` frontmatter and relative resources. It can be
@@ -113,7 +145,7 @@ and process fixtures, Linux fallback, job resume/locking, source mutation and
 explicit distribution filtering. CI tests Python 3.10/3.13 on Windows/macOS/Linux;
 it does not install InDesign or validate desktop-client UI integration.
 
-macOS native execution, additional InDesign versions, and real DSH/Kimi desktop
+macOS native execution, additional InDesign versions, and real DSH/Kimi/Coze desktop
 Skill load/command invocation still require tests on those environments. These are
 implemented/documented routes, not claimed native/client acceptance. No private
 publication files or generated diagnostics are distributed in this repository.
