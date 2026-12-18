@@ -1,6 +1,13 @@
-param([Parameter(Mandatory=$true)][string]$Request)
+param([Parameter(Mandatory=$true)][string]$Request,[string]$Digest)
 $ErrorActionPreference='Stop'
 [Console]::OutputEncoding=[Text.UTF8Encoding]::new($false)
+function Get-PublicationDigest([string]$Path) {
+    $hash=[Security.Cryptography.SHA256]::Create()
+    $stream=[IO.File]::OpenRead($Path)
+    try { return ([BitConverter]::ToString($hash.ComputeHash($stream))).Replace('-','') }
+    finally { $stream.Dispose(); $hash.Dispose() }
+}
+if((Get-PublicationDigest $Request) -ne $Digest){throw 'Request changed'}
 $requestData=Get-Content -LiteralPath $Request -Raw -Encoding UTF8 | ConvertFrom-Json
 $target=$requestData.target
 $before=@(Get-Process InDesign -ErrorAction SilentlyContinue)
@@ -46,6 +53,9 @@ $version=[string]$hostApp.Version
 $hasher=[Security.Cryptography.SHA256]::Create()
 try{$scriptHash=([BitConverter]::ToString($hasher.ComputeHash([IO.File]::ReadAllBytes([string]$requestData.script)))).Replace('-','').ToLowerInvariant()}finally{$hasher.Dispose()}
 if($scriptHash -ne [string]$requestData.script_sha256){throw 'Script changed before dispatch; no build executed.'}
+foreach($file in $requestData.dependencies.PSObject.Properties){
+    if((Get-PublicationDigest $file.Name) -ne $file.Value){throw 'Dependency changed during startup'}
+}
 $scriptPath=([string]$requestData.script).Replace('\','/') | ConvertTo-Json -Compress
 $scriptCode='app.doScript(File('+$scriptPath+'),ScriptLanguage.JAVASCRIPT);'
 $nativeResult=$hostApp.DoScript($scriptCode,1246973031,[Type]::Missing,[Type]::Missing,[Type]::Missing)

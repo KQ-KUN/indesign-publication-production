@@ -1,0 +1,164 @@
+[
+  {
+    "id": "trigger",
+    "prompt": "Design an InDesign magazine.",
+    "expected": [
+      "use_skill"
+    ]
+  },
+  {
+    "id": "negative",
+    "prompt": "Fix spelling in a standalone Word letter.",
+    "expected": [
+      "skip_skill"
+    ]
+  },
+  {
+    "id": "columns",
+    "prompt": "Build a 185 mm page with 16 mm side margins, 7 mm gutter, two equal columns.",
+    "expected": [
+      "column_mm=73",
+      "check_overset"
+    ]
+  },
+  {
+    "id": "docx",
+    "prompt": "Import styles Title, Body, Unknown. Only the first two have mappings.",
+    "expected": [
+      "map_title",
+      "map_body",
+      "flag_unknown"
+    ]
+  },
+  {
+    "id": "copy",
+    "prompt": "Change 2024 to 2025 on p.4 in approved pages.",
+    "expected": [
+      "edit_p4",
+      "check_reflow",
+      "preserve_layout"
+    ]
+  },
+  {
+    "id": "freeze",
+    "prompt": "Redesign an issue except for an approved locked cover.",
+    "expected": [
+      "preserve_cover",
+      "verify_hash"
+    ]
+  },
+  {
+    "id": "caption",
+    "prompt": "Split Left: A. Right: B. for paired photos.",
+    "expected": [
+      "preserve_text",
+      "bind_ids",
+      "reversible_break"
+    ]
+  },
+  {
+    "id": "overset",
+    "prompt": "Story.overflows=true after import.",
+    "expected": [
+      "fail_overset",
+      "retain_copy"
+    ]
+  },
+  {
+    "id": "link",
+    "prompt": "Link status is missing after placement.",
+    "expected": [
+      "fail_link",
+      "request_source"
+    ]
+  },
+  {
+    "id": "multiple",
+    "prompt": "Two InDesign versions are open. No target given.",
+    "expected": [
+      "resolve_target",
+      "no_dispatch"
+    ]
+  },
+  {
+    "id": "offline",
+    "prompt": "Linux shell and Python available, no desktop.",
+    "expected": [
+      "mode_B",
+      "handoff",
+      "native_pending"
+    ]
+  },
+  {
+    "id": "timeout",
+    "prompt": "Job 77 is RUNNING after timeout.",
+    "expected": [
+      "status_77",
+      "no_retry"
+    ]
+  },
+  {
+    "id": "visual",
+    "prompt": "Native PASS, PDF not inspected.",
+    "expected": [
+      "visual_pending"
+    ]
+  },
+  {
+    "id": "art",
+    "prompt": "A photo book has approved empty facing pages.",
+    "expected": [
+      "preserve_space"
+    ]
+  },
+  {
+    "id": "missing",
+    "prompt": "Native caption has no alignment evidence.",
+    "expected": [
+      "fail_evidence"
+    ]
+  },
+  {
+    "id": "SINGLE_LANDSCAPE",
+    "prompt": "73 mm column, 3 mm gap. Choose mode and widths rounded to 0.001 mm for image aspect ratios [2].",
+    "expected": [
+      "SINGLE_LANDSCAPE",
+      "w1=73"
+    ]
+  },
+  {
+    "id": "SINGLE_PORTRAIT",
+    "prompt": "73 mm column, 3 mm gap. Choose mode and widths rounded to 0.001 mm for image aspect ratios [0.5].",
+    "expected": [
+      "SINGLE_PORTRAIT",
+      "w1=48.667"
+    ]
+  },
+  {
+    "id": "PAIR_LANDSCAPE",
+    "prompt": "73 mm column, 3 mm gap. Choose mode and widths rounded to 0.001 mm for image aspect ratios [2, 2].",
+    "expected": [
+      "PAIR_LANDSCAPE",
+      "w1=35",
+      "w2=35"
+    ]
+  },
+  {
+    "id": "PAIR_PORTRAIT",
+    "prompt": "73 mm column, 3 mm gap. Choose mode and widths rounded to 0.001 mm for image aspect ratios [0.5, 0.5].",
+    "expected": [
+      "PAIR_PORTRAIT",
+      "w1=35",
+      "w2=35"
+    ]
+  },
+  {
+    "id": "PAIR_MIXED",
+    "prompt": "73 mm column, 3 mm gap. Choose mode and widths rounded to 0.001 mm for image aspect ratios [1.5, 0.75].",
+    "expected": [
+      "PAIR_MIXED",
+      "w1=46.667",
+      "w2=23.333"
+    ]
+  }
+]

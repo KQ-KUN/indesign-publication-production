@@ -116,3 +116,7 @@ Adobe documents property removal via an empty `setProperty` value in
 [MetadataPreference](https://developer.adobe.com/indesign/uxp/dom/api/m/metadata-preference/).
 The other checks above capture observed workflow failures and are conditional
 on the current user's layout/content contract.
+
+## Comparing a Word manuscript
+
+Run python scripts/check_copy.py source.docx map.json before layout. Map explicit Word style IDs, for example {"Heading1":"Feature","BodyText":"Reading"}. Add --observed paragraphs.json for an ordered InDesign export such as [{"style":"Feature","text":"Low Tide"}]. Supply the paragraph contents without the terminal paragraph mark. Preserve tabs and encode soft breaks as LF. The report contains positions and a body fingerprint. Without observed data it checks only mapping and structure. Compare headers, notes, embedded artwork and fields separately. Review complex structures flagged by the checker.

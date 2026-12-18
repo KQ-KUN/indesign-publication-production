@@ -144,6 +144,8 @@ class RuntimeTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp) / "skill";root.mkdir()
             for name in ("SKILL.md", "README.md", "LICENSE"):(root / name).write_text("public")
+            (root/"SKILL.md").write_text("---\nname: indesign-publication-production\ndescription: Fixture\nlicense: MIT\n---")
+            (root/"LICENSE").write_text("MIT License")
             for name in (".git/config", ".artifacts/request.json", "scripts/__pycache__/secret.json", "manuscripts/private.md", "scripts/tool.py"):
                 p=root / name;p.parent.mkdir(parents=True, exist_ok=True);p.write_text("fixture")
             (root / "references").mkdir();(root / "references/personal-review.json").write_text("not public")

@@ -20,10 +20,14 @@
         doc.viewPreferences.horizontalMeasurementUnits = MeasurementUnits.MILLIMETERS;
         doc.viewPreferences.verticalMeasurementUnits = MeasurementUnits.MILLIMETERS;
         doc.viewPreferences.rulerOrigin = RulerOrigin.PAGE_ORIGIN; doc.zeroPoint = [0,0];
+        doc.metadataPreferences.author="Kyrie Huang"; doc.metadataPreferences.description="";
         doc.insertLabel("image_layout_demo_run",request.run_id);
-        var font = app.fonts.itemByName("Source Han Sans SC\tRegular");
-        if (!font || !font.isValid) { font = app.fonts.itemByName("SimSun\tRegular"); }
-        helper.check(font && font.isValid, "Demo requires installed Source Han Sans SC or SimSun for bilingual captions");
+        var choices = ["Arial\tRegular","Helvetica\tRegular","Liberation Sans\tRegular","Source Han Sans SC\tRegular"], font, fi;
+        for (fi=0;fi<choices.length;fi++) {
+            font=app.fonts.itemByName(choices[fi]);
+            if(font.isValid && font.status===FontStatus.INSTALLED) break;
+        }
+        helper.check(fi<choices.length,"Install Arial, Helvetica, Liberation Sans or Source Han Sans SC Regular");
         var reports = [], units = [], i, page, heading, note, sample;
         for (i = 0; i < request.cases.length; i += 1) {
             sample = request.cases[i];

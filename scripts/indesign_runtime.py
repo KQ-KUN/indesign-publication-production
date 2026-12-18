@@ -40,7 +40,11 @@ def atomic_json(path: Path, value: dict) -> None:
 
 
 def file_hash(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda:stream.read(1024*1024),b""):
+            digest.update(chunk)
+    return digest.hexdigest()
 
 
 def execute(args: list[str], **kwargs) -> subprocess.CompletedProcess:
@@ -179,13 +183,17 @@ def apple_string(value: str) -> str:
 def apple_script(request: dict) -> str:
     app = apple_string(request["target"]["path"])
     guard = "" if request["allow_launch"] else f'if not (application {app} is running) then error "Selected InDesign is no longer running"\n'
+    checks = ""
+    for path, digest in request.get("dependencies", {}).items():
+        checks += 'set depHash to do shell script ("/usr/bin/shasum -a 256 " & quoted form of '+apple_string(path)+')\n'
+        checks += 'if depHash does not start with "'+digest+'" then error "Input changed"\n'
     return guard + f'''tell application {app}
 set actualVersion to version as text
 set actualPath to do script "app.fullName.fsName" language javascript
-if actualPath does not start with {apple_string(request['target']['path'])} then error "Host identity mismatch"
+if actualPath is not {apple_string(request['target']['path'])} and actualPath does not start with {apple_string(request['target']['path'] + "/")} then error "Host identity mismatch"
 set currentHash to do shell script ("/usr/bin/shasum -a 256 " & quoted form of {apple_string(request['script'])})
 if currentHash does not start with {apple_string(request['script_sha256'])} then error "Script changed before dispatch"
-set nativeResult to do script (POSIX file {apple_string(request['script'])}) language javascript
+{checks}set nativeResult to do script (POSIX file {apple_string(request['script'])}) language javascript
 return actualVersion & linefeed & actualPath & linefeed & (nativeResult as text)
 end tell
 '''
@@ -202,8 +210,75 @@ def release_lock(lock: Path, job_id: str) -> None:
         lock.unlink()
 
 
-def worker(job: Path) -> None:
+def dependencies(script, inputs=()):
+    hashes = {}
+    def visit(path):
+        path = path.resolve(strict=True)
+        if str(path) in hashes:
+            return
+        hashes[str(path)] = file_hash(path)
+        if path.suffix.lower() in (".jsx", ".jsxinc", ".js"):
+            for line in path.read_text("utf-8-sig").splitlines():
+                if re.match(r"\s*#include\b", line):
+                    match = re.match(r'\s*#include\s+"([^"]+)"', line)
+                    if not match:
+                        raise RuntimeFailure("Use quoted literal includes")
+                    visit(path.parent / match[1])
+    for path in [script, Path(__file__), HERE/"indesign_windows.ps1", *inputs]:
+        visit(path)
+    if script.name == "image_layout_demo.jsx":
+        req = HERE.parent/".artifacts/image-layout/request.json"
+        visit(req)
+        data = read_json(req)
+        if req.with_suffix(".jsx").read_text("utf-8-sig").strip() != "var IMAGE_LAYOUT_DEMO_REQUEST = "+json.dumps(data, ensure_ascii=True)+";":
+            raise RuntimeFailure("Generated request mismatch")
+        for case in data["cases"]:
+            for frame in case["plan"]["frames"]:
+                visit(Path(frame["source"]["path"]))
+    return hashes
+
+
+def doctor():
+    import importlib.util
+    result = detect()
+    missing = [m for m in ("PIL","pypdf","pdfplumber","pypdfium2") if not importlib.util.find_spec(m)]
+    hints = []
+    if missing:
+        hints.append("Run python -m pip install -r requirements.txt for full proof checks")
+    if result["native_platform"] and not shutil.which("powershell.exe" if os.name=="nt" else "osascript"):
+        hints.append("Desktop bridge missing. Use the Scripts panel")
+    if result["candidates"] and not result["running"]:
+        hints.append("Open the intended host, then run runtime_probe.jsx")
+    if not result["candidates"]:
+        hints.append("Open InDesign or prepare a Scripts panel handoff")
+    if len(result["candidates"]) > 1:
+        hints.append("Choose --target and keep one host running")
+    if sys.version_info < (3,10):
+        hints.append("Use Python 3.10+")
+    lock = Path(os.environ.get("INDESIGN_SKILL_STATE_DIR", str(Path(tempfile.gettempdir()) / "indesign-publication-production")))/"host.lock.json"
+    if lock.exists():
+        hints.append("Inspect active job at "+str(lock))
+    if not os.access(".",os.W_OK):
+        hints.append("Select a writable job folder")
+    if not result["discovery_complete"]:
+        hints.append("Resolve discovery warnings before dispatch")
+    result.update(missing=missing, hints=hints, cwd_writable=os.access(".",os.W_OK),
+                  scripts_readable=os.access(HERE,os.R_OK), native="pending runtime_probe.jsx",
+                  bridge=shutil.which("powershell.exe" if os.name=="nt" else "osascript"),
+                  fonts="pending native probe")
+    return result
+
+
+def worker(job: Path, digest=None) -> None:
+    if digest and file_hash(job/"request.json") != digest:
+        status = read_json(job/"status.json")
+        status.update(state="FAILED", error="Request changed; inspect lock")
+        atomic_json(job/"status.json", status)
+        return
     request = read_json(job / "request.json")
+    if digest:
+        with (job/"dispatch.claim").open("x") as claim:
+            claim.write(digest)
     receipt = read_json(job / "status.json")
     receipt.update(state="RUNNING", worker_pid=os.getpid(), stage="host-execution")
     atomic_json(job / "status.json", receipt)
@@ -216,8 +291,10 @@ def worker(job: Path) -> None:
             raise RuntimeFailure("Host registration changed after submission.")
         if file_hash(Path(request["script"])) != request["script_sha256"]:
             raise RuntimeFailure("Script changed during host discovery; no dispatch.")
+        if digest and (file_hash(job/"request.json") != digest or any(file_hash(Path(k)) != v for k,v in request["dependencies"].items())):
+            raise RuntimeFailure("Input changed; no dispatch")
         if target["backend"] == "windows-com":
-            command = [powershell(), "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", str(HERE / "indesign_windows.ps1"), "-Request", str(job / "request.json")]
+            command = [powershell(), "-NoProfile", "-NonInteractive", "-File", str(HERE / "indesign_windows.ps1"), "-Request", str(job / "request.json"), "-Digest", digest or file_hash(job/"request.json")]
             result = execute(command)
             (job / "host.stdout.txt").write_text(result.stdout, encoding="utf-8")
             (job / "host.stderr.txt").write_text(result.stderr, encoding="utf-8")
@@ -245,7 +322,7 @@ def worker(job: Path) -> None:
         release_lock(Path(request["lock"]), receipt["job_id"])
 
 
-def submit(script: Path, jobs: Path, target: str | None, allow_launch: bool, prefix: str | None) -> Path:
+def submit(script: Path, jobs: Path, target: str | None, allow_launch: bool, prefix: str | None, inputs=()) -> Path:
     script = script.resolve(strict=True)
     if script.suffix.lower() != ".jsx" or not script.read_bytes().startswith(b"\xef\xbb\xbf"):
         raise RuntimeFailure("Use a UTF-8 BOM .jsx file; no build was dispatched.")
@@ -262,22 +339,53 @@ def submit(script: Path, jobs: Path, target: str | None, allow_launch: bool, pre
         raise RuntimeFailure("An existing run owns the host lock. Inspect/resume it; do not remove automatically: " + str(lock))
     try:
         job.mkdir()
-        request = {"job_id": job_id, "script": str(script), "script_sha256": file_hash(script), "target": selected, "allow_launch": allow_launch, "expect_prefix": prefix, "lock": str(lock)}
+        request = {"dependencies": dependencies(script, inputs), "job_id": job_id, "script": str(script), "script_sha256": file_hash(script), "target": selected, "allow_launch": allow_launch, "expect_prefix": prefix, "lock": str(lock)}
         atomic_json(job / "request.json", request)
         atomic_json(job / "status.json", {"job_id": job_id, "job": str(job), "state": "QUEUED", "stage": "worker-start", "submitted_unix": time.time(), "script_sha256": request["script_sha256"]})
         with (job / "worker.log").open("wb") as log:
             options = {"creationflags": subprocess.CREATE_NO_WINDOW} if os.name == "nt" else {"start_new_session": True}
-            subprocess.Popen([sys.executable, str(Path(__file__).resolve()), "_worker", str(job)], stdin=subprocess.DEVNULL, stdout=log, stderr=log, **options)
+            process = subprocess.Popen([sys.executable, str(Path(__file__).resolve()), "_worker", str(job), file_hash(job/"request.json")], stdin=subprocess.DEVNULL, stdout=log, stderr=log, **options)
     except Exception:
         release_lock(lock, job_id)
         raise
+    try:
+        (job/"pid.tmp").write_text(str(process.pid))
+        (job/"pid.tmp").replace(job/"pid")
+    except OSError:
+        # A launched job must remain observable even if PID persistence failed.
+        pass
     return job
+
+
+def alive(pid):
+    if os.name == "nt":
+        import ctypes
+        kernel = ctypes.WinDLL("kernel32",use_last_error=True)
+        kernel.OpenProcess.restype = ctypes.c_void_p
+        handle = kernel.OpenProcess(0x100000,False,pid)
+        if not handle:
+            return ctypes.get_last_error() != 87
+        try:
+            return kernel.WaitForSingleObject(ctypes.c_void_p(handle),0) != 0
+        finally:
+            kernel.CloseHandle(ctypes.c_void_p(handle))
+    try:
+        os.kill(pid,0)
+    except ProcessLookupError:
+        return False
+    return True
 
 
 def wait_status(job: Path, seconds: float) -> dict:
     deadline = time.monotonic() + seconds
     while True:
         status = read_json(job / "status.json")
+        if status["state"] not in TERMINAL and (status.get("worker_pid") or (job/"pid").exists()):
+            pid = status.get("worker_pid") or int((job/"pid").read_text())
+            if not alive(pid):
+                status = read_json(job/"status.json")
+                if status["state"] not in TERMINAL:
+                    return dict(status,state="INTERRUPTED",hint="Check worker.log, host and output before archiving the matching lock. Do not resubmit while host work is uncertain.")
         if status["state"] in TERMINAL or time.monotonic() >= deadline:
             return status
         time.sleep(min(0.25, max(0, deadline - time.monotonic())))
@@ -300,22 +408,27 @@ def main(argv: list[str] | None = None) -> int:
     status.add_argument("job", type=Path)
     status.add_argument("--wait-seconds", type=float, default=0)
     internal = sub.add_parser("_worker", help=argparse.SUPPRESS)
+    sub.add_parser("doctor")
+    run.add_argument("--input",type=Path,action="append",default=[])
     internal.add_argument("job", type=Path)
+    internal.add_argument("digest")
     args = parser.parse_args(argv)
     try:
-        if args.action == "detect":
+        if args.action == "doctor":
+            output = doctor()
+        elif args.action == "detect":
             output = detect()
         elif args.action == "_worker":
-            worker(args.job)
+            worker(args.job,args.digest)
             return 0
         else:
             if not 0 <= args.wait_seconds <= 60:
                 raise RuntimeFailure("--wait-seconds must be between 0 and 60; resume the same job for longer work.")
-            job = submit(args.script, args.jobs, args.target, args.allow_launch, args.expect_prefix) if args.action == "run" else args.job
+            job = submit(args.script, args.jobs, args.target, args.allow_launch, args.expect_prefix,args.input) if args.action == "run" else args.job
             output = wait_status(job, args.wait_seconds)
         print(json.dumps(output, ensure_ascii=False, indent=2))
-        return 1 if output.get("state") == "FAILED" else 0
-    except (OSError, ValueError, RuntimeFailure) as exc:
+        return 1 if output.get("state") in ("FAILED","INTERRUPTED") else 0
+    except (OSError, ValueError, RuntimeFailure, subprocess.SubprocessError) as exc:
         print(json.dumps({"state": "FAILED", "error": str(exc)}, ensure_ascii=False))
         return 1
 

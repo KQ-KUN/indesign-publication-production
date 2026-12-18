@@ -1,2 +1,1 @@
-pypdf==6.15.0
-Pillow==12.3.0
+-r requirements.txt

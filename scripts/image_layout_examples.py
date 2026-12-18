@@ -24,6 +24,7 @@ def write(path, value):
 
 
 def prepare():
+    import pypdf, pdfplumber, pypdfium2
     run = uuid.uuid4().hex[:12]
     folder = OUT/"runs"/run; folder.mkdir(parents=True)
     def chart(name, size, color):
@@ -59,7 +60,7 @@ def prepare():
                    "images": [{"id": i, "path": path} for i, path in zip(ids, paths)],
                    "captions": [{"text": ident+" / source caption retained", "image_ids": ids, "height": 7}]}
         if ident == "E":
-            request["captions"][0].update(text="左图：横屏测试图；右图：竖屏测试图", height=9)
+            request["captions"][0].update(text="Left: Tidal flats. Right: Reed bed.", height=9)
         plan = calculate(request)
         cases.append({"id": ident, "title": title, "note": note, "plan": plan, "expected_valid": True})
     # Controlled native negative case: reproduce a portrait inside a landscape alpha canvas.
@@ -110,6 +111,8 @@ def verify():
     expected_pages = (len(request["cases"])+1)//2
     if native.get("overset") is not False or native["document_pages"] != expected_pages:
         raise RuntimeError("Unexpected native page/overflow state")
+    if len(native["cases"]) != len(request["cases"]):
+        raise RuntimeError("Native case count mismatch")
     results = []
     for case, observation in zip(request["cases"], native["cases"]):
         if case["id"] != observation["id"]: raise RuntimeError("Case order changed")

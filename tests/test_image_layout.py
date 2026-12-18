@@ -27,10 +27,10 @@ def native_fixture(plan):
     # Synthetic observations for validator unit tests. Real host evidence is tested separately.
     return {"origin": "InDesign_DOM", "units": "mm", "items": [
         {"image_id": f["image_id"], "frame": {k: f[k] for k in ("x", "y", "width", "height")},
-         "graphic": dict(f["graphic"]), "page_id": 1, "rotation": 0, "shear": 0}
+         "graphic": dict(f["graphic"]), "page_id": 1, "link_missing": False, "effective_ppi": [300,300], "rotation": 0, "shear": 0}
         for f in plan["frames"]], "captions": [
             {"frame": {k: c[k] for k in ("x", "y", "width", "height")}, "text": c.get("display_text", c["text"]),
-             "image_ids": c["image_ids"], "overflows": False, "page_id": 1} for c in plan["captions"]]}
+             "image_ids": c["image_ids"], "left_aligned": True, "overflows": False, "page_id": 1} for c in plan["captions"]]}
 
 
 class ImageLayoutTests(unittest.TestCase):

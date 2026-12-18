@@ -77,14 +77,14 @@ var PublicationImageHost = {
             graphic = this.at(rect.graphics,0); this.check(graphic, "Rectangle lost graphic " + i);
             link = graphic.itemLink; this.check(link && link.isValid !== false, "Graphic has no link " + i);
             items.push({image_id:rect.extractLabel("image_layout_id"),frame:this.box(rect,page),graphic:this.box(graphic,page),
-                page_id:page.id,source_path:link.filePath,link_missing:link.status !== LinkStatus.NORMAL,
+                page_id:rect.parentPage.id,source_path:link.filePath,link_missing:link.status !== LinkStatus.NORMAL,
                 rotation:Number(graphic.rotationAngle),shear:Number(graphic.shearAngle),effective_ppi:graphic.effectivePpi});
         }
         for (i = 0; i < unit.captions.length; i += 1) {
             frame = this.at(unit.captions,i); page = frame.parentPage; this.check(page, "Caption has no page");
             text = String(frame.parentStory.contents); if (text.charAt(text.length-1) === "\r") { text = text.substr(0,text.length-1); }
             ids = frame.extractLabel("image_layout_caption_ids").split("|");
-            captions.push({frame:this.box(frame,page),text:text,image_ids:ids,overflows:frame.overflows,page_id:page.id,font_size_pt:Number(frame.parentStory.pointSize)*72/25.4,
+            captions.push({frame:this.box(frame,page),text:text,image_ids:ids,overflows:frame.overflows,page_id:frame.parentPage.id,font_size_pt:Number(frame.parentStory.pointSize)*72/25.4,
                 left_aligned:frame.parentStory.paragraphs[0].justification === Justification.LEFT_ALIGN});
         }
         return {origin:"InDesign_DOM",units:"mm",items:items,captions:captions,anchored:false};

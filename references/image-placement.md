@@ -29,11 +29,11 @@ A portrait cover inside a wide transparent canvas can reserve an entire horizont
 | Main character/hero visual | Give the silhouette adequate vertical room inside its assigned column | Visible body, not empty transparent margins, is the visual anchor; preserve copy column and aspect ratio |
 | Image-led feature/opening | A deliberately larger treatment if the brief permits | Does not override a text-led/history single-column restriction |
 
-### New defaults versus approved Shan exceptions
+### New defaults versus approved exceptions
 
 New ordinary body-image units use the column-relative rules above. The former blanket starting suggestions “photos 50–65mm / posters 38–50mm / marks 25–38mm” are superseded and must not override them.
 
-Existing approved Shan History layouts remain protected: all images/groups within one column, source order/year ownership and existing captions preserved, with previously approved small archival displays and bounded tail layouts retained as explicit legacy exceptions. This Skill update neither deletes that contract nor authorizes reflowing locked pages. When future History work is explicitly requested, apply defaults to the authorized new/redesigned units and record any retained protected/low-resolution exception; do not silently migrate the whole chapter.
+Preserve approved archival exceptions such as small displays or bounded chapter endings. Apply new defaults only inside the authorized redesign.
 
 Ordinary images use proportional cover fitting with safe crop review. Only a mixed pair's ordinary landscape member can use the documented, bounded nonuniform-stretch option; it never applies to emblems, logos, QR codes, important text, archives or faces. Preserve originals, effective resolution, factual content and semantic anchors. If safe fit cannot meet the default, report a named exception. Do not AI redraw or upscale nonexistent detail. See [image-geometry.md](image-geometry.md) for executable safeguards.
 
@@ -64,7 +64,7 @@ Between the complete caption unit and the next body paragraph, leave **one body-
 
 1. Inspect the sparse/crowded page AND its neighboring spread, using the same renderer/DPI before and after.
 2. Find the first constraint causing the void: oversized box, transparent padding, keep chain, forced break, large group, disconnected frame or genuine semantic boundary.
-3. Resolve avoidable whitespace as the highest visual priority. Adjust insertion/wrap/keep constraints first, then resize or safely crop images in the affected unit; enlarging a useful image or reducing an oversized one are both permitted. Prefer the standard five-mode geometry where it works, but a documented whitespace-resolution override may change the default size/ratio. Recalculate frames and validate the overridden contract; do not simply ignore a failed assertion. Keep captions readable and preserve the required one-line gap. Do not rewrite source text, distort protected assets, alter locked pages or reduce the whole body typography to fill the page.
+3. Resolve avoidable whitespace for compact archival briefs. Adjust insertion/wrap/keep constraints first, then resize or safely crop images in the affected unit; enlarging a useful image or reducing an oversized one are both permitted. Prefer the standard five-mode geometry where it works, but a documented whitespace-resolution override may change the default size/ratio. Recalculate frames and validate the overridden contract; do not simply ignore a failed assertion. Keep captions readable and preserve the required one-line gap. Do not rewrite source text, distort protected assets, alter locked pages or reduce the whole body typography to fill the page.
 4. Preserve consistent alignment axes. Only essential or explicitly approved whitespace is accepted: safe margins/gutters, readable paragraph rhythm, caption/body separation and unavoidable semantic boundaries. Large empty regions must be actively resolved or justified with a concrete constraint; calling them “breathing room” is insufficient. Review both columns, neighboring pages and the ending; no fixed coverage percentage alone proves quality.
 5. If a bounded tail repeatedly oscillates under automatic flow, stop global compression. Use a named tail override keyed to its events with explicit frames/column assignments and consistent source sequence. Compare/fingerprint locked earlier pages. Limit design candidates to a small coherent set, inspect a representative page, then apply the chosen rule; do not send repeated full exports without a changed hypothesis.
 
@@ -76,14 +76,14 @@ These are local reference observations, not templates or image assets to copy. P
 
 | Source | PDF pages inspected | Observed relationship | Apply / boundary |
 | --- | --- | --- | --- |
-| 《无理数》北理工科幻社2025年纪念社刊（带祝福语版） (1).pdf | 20 (printed 14) | Two small circular badges sit within the left text column with short captions; the other column keeps continuous interview copy | Small evidence can suffice. Do not copy the publication's rules or page furniture. |
+| 《无理数》 (2025) | 20 (printed 14) | Two small circular badges sit within the left text column with short captions; the other column keeps continuous interview copy | Small evidence can suffice. Do not copy the publication's rules or page furniture. |
 | Same | 67 (printed 61) | A portrait comic cover sits below introductory copy in the left column; continuous review occupies the right column | A real portrait image needs its own proportions, not a landscape placeholder canvas. This opener has its own deliberate whitespace and is not a default History page. |
 | Same | 85 (printed 79) | Two columns interleave related event photographs, compact captions and prose | Group by event and keep captions close; do not collect every photograph into a detached image page. |
-| 《象限》航理师开四校幻协联合社刊-2026年9月第一版.pdf | 106 (printed 102), 109 (printed 105) | Two portrait book covers share the width of ONE column, with common caption below; text continues alongside/around the group | Two images need not mean two-column span. Preserve the source's actual caption contract. |
+| 《象限》 (2026) | 106 (printed 102), 109 (printed 105) | Two portrait book covers share the width of ONE column, with common caption below; text continues alongside/around the group | Two images need not mean two-column span. Preserve the source's actual caption contract. |
 | Same | 52 (printed 48) | A large horizontal ending illustration spans the article's lower width | Useful contrast case: deliberate image-led closure, not a reason to make History evidence span columns. |
-| 临界点30周年纪念（电子版）(1).pdf | 29 (printed 18) | Activity text and photographs are interspersed across two columns; each photograph occupies its own column and has a close caption | Good documentary rhythm comes from semantic interleaving, not uniform giant image blocks. |
+| 《临界点》30周年纪念 | 29 (printed 18) | Activity text and photographs are interspersed across two columns; each photograph occupies its own column and has a close caption | Good documentary rhythm comes from semantic interleaving, not uniform giant image blocks. |
 | Same | 14 | A paired image band above the body is an intentional interview opening | Page-family-specific wide treatment; do not import into a locked single-column archive. |
-| Same | 38 (printed 27) | Multiple dining/event pictures form an image-led collage under two short text columns | Topic-specific dense collage. Do not adopt its colored framing, angled crop or collage system for Shan History. |
+| Same | 38 (printed 27) | Multiple dining/event pictures form an image-led collage under two short text columns | Topic-specific dense collage. Do not adopt its colored framing, angled crop or collage system for other publications. |
 
 Audit evidence: the three source PDFs contain 116, 163 and 88 pages respectively. Low-resolution overviews were used to select the nine detailed pages listed above. Inspection is not a claim that every full-size page was reviewed or that the reference publishers' native InDesign settings are known.
 

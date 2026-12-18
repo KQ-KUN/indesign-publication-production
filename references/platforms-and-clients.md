@@ -39,7 +39,7 @@ python scripts/indesign_runtime.py run <authorized-build.jsx> --target <discover
 
 `detect` never activates COM or launches an application. It does not probe APIs
 inside the application. `runtime_probe.jsx` reads only host version/path/document
-count/modal state; it changes no documents or preferences. It is the small native
+count/modal state, font count, document creation method and PDF preference; it changes no documents or preferences. It is the small native
 smoke test, not layout acceptance. Add `--allow-launch` only when starting an
 application is within the user's authorization. Do not use that flag as a retry
 after a failed attachment with another InDesign process already present.
@@ -66,7 +66,9 @@ install; use the Scripts panel or add a verified discovery adapter, not a guesse
 ProgID. macOS standard discovery searches `/Applications` and `~/Applications`;
 custom locations need a verified adapter or the Scripts panel.
 
-## DeepSeek DSH, Kimi and other desktop clients
+## Claude Code, DeepSeek DSH, Kimi and other desktop clients
+
+See [installation and recovery](compatibility.md) for user and project locations, supported actions and field tests.
 
 Use the directory form, with required lowercase kebab-case `name` and a one-line
 `description` in YAML frontmatter. Keep supporting scripts/references beside

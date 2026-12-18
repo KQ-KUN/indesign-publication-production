@@ -46,7 +46,7 @@ Choose representative stress cases. A system that works only on the opener is no
 
 - Confirm trim, bleed, binding, safe area, and facing-page behavior before styling.
 - Set margins by function: binding clearance, reading comfort, running furniture, and desired density.
-- Minimize avoidable whitespace as the highest visual priority. Treat margins, gutters and necessary reading intervals as functional space; actively resolve large unused body regions. Resize images or crop safely before accepting a sparse page, and record the constraint if an empty region cannot be resolved. Do not sacrifice source integrity, readability, protected content or locked pages.
+- Minimize avoidable whitespace for compact archival briefs. Treat margins, gutters and necessary reading intervals as functional space; actively resolve large unused body regions. Resize images or crop safely before accepting a sparse page, and record the constraint if an empty region cannot be resolved. Do not sacrifice source integrity, readability, protected content or locked pages.
 
 ### Grid and rhythm
 

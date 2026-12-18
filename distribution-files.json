@@ -28,6 +28,30 @@
     "scripts/runtime_probe.jsx",
     "tests/test_image_layout.py",
     "tests/test_runtime.py",
-    "tests/test_scripts.py"
+    "tests/test_scripts.py",
+    "requirements.txt",
+    "scripts/tide.jsx",
+    "README.zh-CN.md",
+    "CHANGELOG.md",
+    "references/compatibility.md",
+    "tests/test_rc.py",
+    "evaluations/score.py",
+    "evaluations/cases.json",
+    "evaluations/README.md",
+    "scripts/check_copy.py"
+  ],
+  "agensi": [
+    "LICENSE",
+    "SKILL.md",
+    "references/editorial-design-and-layout.md",
+    "references/external-artwork.md",
+    "references/image-geometry.md",
+    "references/image-placement.md",
+    "references/production-pitfalls.md",
+    "references/project-contract-template.md",
+    "references/small-corrections.md",
+    "scripts/image_layout.py",
+    "scripts/inspect_pdf_artwork.py",
+    "scripts/check_copy.py"
   ]
 }

@@ -34,9 +34,9 @@ class LayoutException(ValueError):
 def caption_display(text: str, break_offsets: list[int] | None = None) -> tuple[str, list[int]]:
     """Insert display-only breaks before left/right labels; never replace source chars."""
     if break_offsets is None:
-        matches = list(re.finditer(r"[（(【\[]?[左右]图", text))
-        left = [m for m in matches if "左图" in m.group()]
-        right = [m for m in matches if "右图" in m.group()]
+        matches = list(re.finditer(r"[（(【\[]?(?:[左右]图|\b(?:Left|Right)(?=\s*[:：)）\]—]))", text, re.I))
+        left = [m for m in matches if "左图" in m.group() or "left" in m.group().lower()]
+        right = [m for m in matches if "右图" in m.group() or "right" in m.group().lower()]
         if not left or not right:
             return text, []
         if len(left) != 1 or len(right) != 1:
@@ -86,7 +86,8 @@ def inspect_image(path: str | Path, trim_output: str | Path | None = None) -> di
             if target == path or target.exists():
                 raise LayoutException("SOURCE_PROTECTION", "trim target must be new and different from source")
             target.parent.mkdir(parents=True, exist_ok=True)
-            rgba.crop(bounds).save(target, "PNG")
+            with target.open("xb") as derivative:
+                rgba.crop(bounds).save(derivative, "PNG")
             result["derivative"] = inspect_image(target)
     if path.read_bytes() != original:
         raise LayoutException("SOURCE_PROTECTION", "source bytes changed")
@@ -277,10 +278,10 @@ def validate_geometry(plan: dict, actual: dict, tolerance: float = 0.5) -> dict:
         if not value:
             errors.append(code)
     require(actual.get("origin") == "InDesign_DOM" and actual.get("units") == "mm", "NATIVE_EVIDENCE_REQUIRED")
-    if not actual.get("items") or len(actual["items"]) != len(plan["frames"]):
+    if not isinstance(actual.get("items"),list) or not actual.get("items") or len(actual["items"]) != len(plan["frames"]):
         return {"valid": False, "errors": errors+["IMAGE_COUNT"]}
     for observed in actual["items"]:
-        if any(not isinstance(observed.get(key), dict) or any(not isinstance(observed[key].get(k), (int, float))
+        if not isinstance(observed,dict) or any(not isinstance(observed.get(key), dict) or any(type(observed[key].get(k)) not in (int, float)
                or not math.isfinite(observed[key][k]) for k in ("x", "y", "width", "height"))
                for key in ("frame", "graphic")):
             return {"valid": False, "errors": errors+["MALFORMED_NATIVE_GEOMETRY"]}
@@ -294,11 +295,13 @@ def validate_geometry(plan: dict, actual: dict, tolerance: float = 0.5) -> dict:
             for b in (box, graphic):
                 for key in ("width", "height"):
                     number(b[key], key)
-            require(observed.get("page_id") is not None and not observed.get("link_missing"), "PAGE_OR_LINK:"+ident)
+            require(observed.get("page_id") == actual["items"][0].get("page_id") and type(observed.get("page_id")) is int and observed["page_id"] > 0 and observed.get("link_missing") is False, "PAGE_OR_LINK:"+ident)
             ppi = observed.get("effective_ppi", [])
-            if ppi and min(ppi) < plan.get("min_effective_ppi", 150):
+            valid_ppi = isinstance(ppi, list) and len(ppi) == 2 and all(type(v) in (int,float) and math.isfinite(v) and v > 0 for v in ppi)
+            require(valid_ppi, "PPI_EVIDENCE:"+ident)
+            if valid_ppi and min(ppi) < plan.get("min_effective_ppi", 150):
                 warnings.append("LOW_EFFECTIVE_PPI:"+ident)
-            require(abs(observed.get("rotation", 0)) < 0.001 and abs(observed.get("shear", 0)) < 0.001, "NON_AXIS_ALIGNED:"+ident)
+            require(all(type(observed.get(k)) in (int,float) and abs(observed[k]) < 0.001 for k in ("rotation","shear")), "NON_AXIS_ALIGNED:"+ident)
             for key in ("x", "y", "width", "height"):
                 require(abs(box[key]-expected[key]) <= tolerance, "FRAME_GEOMETRY:"+ident+":"+key)
                 require(abs(graphic[key]-expected["graphic"][key]) <= tolerance, "GRAPHIC_GEOMETRY:"+ident+":"+key)
@@ -329,6 +332,8 @@ def validate_geometry(plan: dict, actual: dict, tolerance: float = 0.5) -> dict:
         except (KeyError, ValueError, OSError, TypeError) as error:
             errors.append("INVALID_NATIVE_RECORD:"+ident+":"+str(error))
     items = actual["items"]
+    if errors:
+        return {"valid":False,"errors":errors,"warnings":warnings}
     if len(items) == 2:
         a, b = [i["frame"] for i in items]
         require(abs(a["y"]-b["y"]) <= tolerance, "PAIR_TOP")
@@ -340,10 +345,12 @@ def validate_geometry(plan: dict, actual: dict, tolerance: float = 0.5) -> dict:
             require(abs(l["width"]-p["width"]*plan["defaults"]["pair_mixed_landscape_to_portrait_width_ratio"]) <= tolerance, "PAIR_MIXED_RATIO")
         else:
             require(abs(a["width"]-b["width"]) <= tolerance, "PAIR_WIDTH")
-    actual_caps = actual.get("captions", [])
+    actual_caps = actual.get("captions")
+    if not isinstance(actual_caps,list) or any(not isinstance(c,dict) or not isinstance(c.get("text"),str) for c in actual_caps):
+        return {"valid":False,"errors":["MISSING_CAPTION_EVIDENCE"]}
     require(len(actual_caps) == len(plan["captions"]), "CAPTION_COUNT")
     for expected, observed in zip(plan["captions"], actual_caps):
-        if not isinstance(observed.get("frame"), dict) or any(not isinstance(observed["frame"].get(k), (int, float))
+        if not isinstance(observed.get("frame"), dict) or any(type(observed["frame"].get(k)) not in (int, float)
                or not math.isfinite(observed["frame"][k]) for k in ("x", "y", "width", "height")):
             errors.append("MALFORMED_CAPTION_GEOMETRY")
             continue
@@ -354,9 +361,9 @@ def validate_geometry(plan: dict, actual: dict, tolerance: float = 0.5) -> dict:
                     "CAPTION_SOURCE_RECONSTRUCTION")
         except LayoutException:
             errors.append("CAPTION_SOURCE_RECONSTRUCTION")
-        require(not observed.get("overflows", True), "CAPTION_OVERSET")
-        require(observed.get("left_aligned", True) is True, "CAPTION_ALIGNMENT")
-        require(observed.get("page_id") == items[0].get("page_id"), "CAPTION_PAGE")
+        require(observed.get("overflows") is False, "CAPTION_OVERSET")
+        require(observed.get("left_aligned") is True, "CAPTION_ALIGNMENT")
+        require(type(observed.get("page_id")) is int and observed.get("page_id") == actual["items"][0].get("page_id"), "CAPTION_PAGE")
         for key in ("x", "y", "width", "height"):
             require(abs(observed["frame"][key]-expected[key]) <= tolerance, "CAPTION_GEOMETRY")
         for image in items:
@@ -382,7 +389,8 @@ def main() -> int:
         if args.action == "plan":
             result = calculate(read(args.request))
             if args.out:
-                args.out.write_text(json.dumps(result, ensure_ascii=False, indent=2)+"\n", encoding="utf8")
+                with args.out.open("x", encoding="utf8") as stream:
+                    stream.write(json.dumps(result, ensure_ascii=False, indent=2)+"\n")
         elif args.action == "inspect":
             result = inspect_image(args.image, args.trim_output)
         else:

@@ -19,5 +19,6 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: python -m pip install -r requirements-test.txt
       - run: python -X utf8 -m unittest discover -s tests -v
-      - run: python -X utf8 scripts/indesign_runtime.py detect
+      - run: python -X utf8 scripts/indesign_runtime.py doctor
+      - run: python -X utf8 scripts/package_skill.py --profile agensi --out .artifacts/agensi.zip
       - run: python -X utf8 scripts/package_skill.py --out .artifacts/indesign-publication-production.zip

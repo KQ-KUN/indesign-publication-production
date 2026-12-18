@@ -9,7 +9,7 @@ $pending=$false
 try {
  & $Python -X utf8 (Join-Path $PSScriptRoot 'image_layout_examples.py') prepare
  if($LASTEXITCODE -ne 0){throw 'Sample preparation failed'}
- $request=Get-Content -Raw (Join-Path $artifactRoot 'request.json') | ConvertFrom-Json
+ $request=Get-Content -Encoding UTF8 -Raw (Join-Path $artifactRoot 'request.json') | ConvertFrom-Json
  if(-not $Target){if($ComProgId){$Target=$ComProgId}elseif($InDesignExe){$Target=$InDesignExe}}
  $launcher=Join-Path $PSScriptRoot 'indesign_runtime.py'
  $arguments=@('-X','utf8',$launcher,'run',(Join-Path $PSScriptRoot 'image_layout_demo.jsx'),'--jobs',(Join-Path $artifactRoot 'host-jobs'),'--expect-prefix','PASS ','--wait-seconds','0')
@@ -25,6 +25,7 @@ try {
   $receipt=& $Python -X utf8 $launcher status $job --wait-seconds 10
   $status=($receipt -join [Environment]::NewLine) | ConvertFrom-Json
  }
+ if($status.state -eq "INTERRUPTED"){throw $status.hint}
  $pending=$false
  if($status.state -ne 'COMPLETED'){throw ($status.error)}
  $result=[string]$status.host.native_result
